@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.company.tickets.ticket.TicketHistoryMapper">
+
+    <resultMap id="HistoryMap" type="com.company.tickets.ticket.TicketHistory">
+        <id property="id" column="id"/>
+        <result property="ticketId" column="ticket_id"/>
+        <result property="actorId" column="actor_id"/>
+        <result property="eventType" column="event_type"/>
+        <result property="field" column="field"/>
+        <result property="oldValue" column="old_value"/>
+        <result property="newValue" column="new_value"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ticket_history (ticket_id, actor_id, event_type, field, old_value, new_value)
+        VALUES (#{ticketId}, #{actorId}, #{eventType}, #{field}, #{oldValue}, #{newValue})
+    </insert>
+
+    <select id="findByTicket" resultMap="HistoryMap">
+        SELECT id, ticket_id, actor_id, event_type, field, old_value, new_value, created_at
+        FROM ticket_history
+        WHERE ticket_id = #{ticketId}
+        ORDER BY created_at ASC, id ASC
+    </select>
+</mapper>

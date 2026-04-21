@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.company.tickets.ticket.AttachmentMapper">
+
+    <resultMap id="AttachmentMap" type="com.company.tickets.ticket.Attachment">
+        <id property="id" column="id"/>
+        <result property="ticketId" column="ticket_id"/>
+        <result property="commentId" column="comment_id"/>
+        <result property="uploaderId" column="uploader_id"/>
+        <result property="filePath" column="file_path"/>
+        <result property="originalName" column="original_name"/>
+        <result property="sizeBytes" column="size_bytes"/>
+        <result property="mime" column="mime"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO attachments (ticket_id, comment_id, uploader_id, file_path, original_name, size_bytes, mime)
+        VALUES (#{ticketId}, #{commentId}, #{uploaderId}, #{filePath}, #{originalName}, #{sizeBytes}, #{mime})
+    </insert>
+
+    <select id="findById" resultMap="AttachmentMap">
+        SELECT id, ticket_id, comment_id, uploader_id, file_path, original_name, size_bytes, mime, created_at
+        FROM attachments WHERE id = #{id}
+    </select>
+
+    <select id="findByTicket" resultMap="AttachmentMap">
+        SELECT id, ticket_id, comment_id, uploader_id, file_path, original_name, size_bytes, mime, created_at
+        FROM attachments WHERE ticket_id = #{ticketId}
+        ORDER BY created_at ASC, id ASC
+    </select>
+</mapper>

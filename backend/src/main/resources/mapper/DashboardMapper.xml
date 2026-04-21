@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.company.tickets.dashboard.DashboardMapper">
+
+    <resultMap id="StatusCountMap" type="com.company.tickets.dashboard.dto.StatusCountRow">
+        <result property="status" column="status"/>
+        <result property="total" column="total"/>
+    </resultMap>
+
+    <resultMap id="AssigneeLoadMap" type="com.company.tickets.dashboard.dto.AssigneeLoadRow">
+        <result property="assigneeId" column="assignee_id"/>
+        <result property="assigneeName" column="assignee_name"/>
+        <result property="open" column="open_count"/>
+        <result property="inProgress" column="in_progress_count"/>
+        <result property="onHold" column="on_hold_count"/>
+    </resultMap>
+
+    <resultMap id="TrendPointMap" type="com.company.tickets.dashboard.dto.TrendPointRow">
+        <result property="bucketDate" column="bucket_date"/>
+        <result property="total" column="total"/>
+    </resultMap>
+
+    <select id="countsByStatus" resultMap="StatusCountMap">
+        SELECT status, COUNT(*) AS total
+        FROM tickets
+        GROUP BY status
+    </select>
+
+    <select id="countOverdue" resultType="long">
+        SELECT COUNT(*)
+        FROM tickets
+        WHERE due_at IS NOT NULL
+          AND due_at &lt; #{now}
+          AND status NOT IN ('RESOLVED', 'CLOSED', 'CANCELLED')
+    </select>
+
+    <select id="countClosedSince" resultType="long">
+        SELECT COUNT(*)
+        FROM tickets
+        WHERE closed_at IS NOT NULL AND closed_at &gt;= #{since}
+    </select>
+
+    <select id="countCreatedSince" resultType="long">
+        SELECT COUNT(*)
+        FROM tickets
+        WHERE created_at &gt;= #{since}
+    </select>
+
+    <select id="loadByAssignee" resultMap="AssigneeLoadMap">
+        SELECT u.id AS assignee_id,
+               u.full_name AS assignee_name,
+               COUNT(*) FILTER (WHERE t.status = 'OPEN') AS open_count,
+               COUNT(*) FILTER (WHERE t.status = 'IN_PROGRESS') AS in_progress_count,
+               COUNT(*) FILTER (WHERE t.status = 'ON_HOLD') AS on_hold_count
+        FROM users u
+        LEFT JOIN tickets t ON t.assignee_id = u.id
+               AND t.status IN ('OPEN', 'IN_PROGRESS', 'ON_HOLD')
+        WHERE u.active = TRUE AND u.role IN ('IT_STAFF', 'ADMIN')
+        GROUP BY u.id, u.full_name
+        ORDER BY u.full_name ASC
+    </select>
+
+    <select id="trendCreated" resultMap="TrendPointMap">
+        SELECT date_trunc('day', created_at)::date AS bucket_date,
+               COUNT(*) AS total
+        FROM tickets
+        WHERE created_at &gt;= #{since}
+        GROUP BY bucket_date
+        ORDER BY bucket_date ASC
+    </select>
+
+    <select id="trendClosed" resultMap="TrendPointMap">
+        SELECT date_trunc('day', closed_at)::date AS bucket_date,
+               COUNT(*) AS total
+        FROM tickets
+        WHERE closed_at IS NOT NULL AND closed_at &gt;= #{since}
+        GROUP BY bucket_date
+        ORDER BY bucket_date ASC
+    </select>
+</mapper>

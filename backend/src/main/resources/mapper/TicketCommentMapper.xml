@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.company.tickets.ticket.TicketCommentMapper">
+
+    <resultMap id="CommentMap" type="com.company.tickets.ticket.TicketComment">
+        <id property="id" column="id"/>
+        <result property="ticketId" column="ticket_id"/>
+        <result property="authorId" column="author_id"/>
+        <result property="body" column="body"/>
+        <result property="internal" column="is_internal"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <select id="findByTicket" resultMap="CommentMap">
+        SELECT id, ticket_id, author_id, body, is_internal, created_at
+        FROM ticket_comments
+        WHERE ticket_id = #{ticketId}
+        <if test="!includeInternal">AND is_internal = FALSE</if>
+        ORDER BY created_at ASC, id ASC
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ticket_comments (ticket_id, author_id, body, is_internal)
+        VALUES (#{ticketId}, #{authorId}, #{body}, #{internal})
+    </insert>
+</mapper>

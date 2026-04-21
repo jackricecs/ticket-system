@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.company.tickets.category.CategoryMapper">
+
+    <resultMap id="CategoryMap" type="com.company.tickets.category.Category">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="description" column="description"/>
+        <result property="active" column="active"/>
+        <result property="sortOrder" column="sort_order"/>
+    </resultMap>
+
+    <select id="findAll" resultMap="CategoryMap">
+        SELECT id, name, description, active, sort_order
+        FROM categories
+        <where>
+            <if test="activeOnly">AND active = TRUE</if>
+        </where>
+        ORDER BY sort_order ASC, name ASC
+    </select>
+
+    <select id="findById" resultMap="CategoryMap">
+        SELECT id, name, description, active, sort_order FROM categories WHERE id = #{id}
+    </select>
+
+    <select id="findByName" resultMap="CategoryMap">
+        SELECT id, name, description, active, sort_order FROM categories WHERE name = #{name}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO categories (name, description, active, sort_order)
+        VALUES (#{name}, #{description}, #{active}, #{sortOrder})
+    </insert>
+
+    <update id="update">
+        UPDATE categories
+        SET name = #{name}, description = #{description}, active = #{active}, sort_order = #{sortOrder}
+        WHERE id = #{id}
+    </update>
+</mapper>
