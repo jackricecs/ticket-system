@@ -12,9 +12,14 @@
         <result property="role" column="role"/>
         <result property="active" column="active"/>
         <result property="createdAt" column="created_at"/>
+        <result property="concurrentThreshold" column="concurrent_threshold"/>
+        <result property="autoAssignEnabled" column="auto_assign_enabled"/>
     </resultMap>
 
-    <sql id="cols">id, username, email, password_hash, full_name, role, active, created_at</sql>
+    <sql id="cols">
+        id, username, email, password_hash, full_name, role, active, created_at,
+        concurrent_threshold, auto_assign_enabled
+    </sql>
 
     <select id="findById" resultMap="UserMap">
         SELECT <include refid="cols"/> FROM users WHERE id = #{id}
@@ -58,8 +63,10 @@
     </select>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO users (username, email, password_hash, full_name, role, active)
-        VALUES (#{username}, #{email}, #{passwordHash}, #{fullName}, #{role}, #{active})
+        INSERT INTO users (username, email, password_hash, full_name, role, active,
+                           concurrent_threshold, auto_assign_enabled)
+        VALUES (#{username}, #{email}, #{passwordHash}, #{fullName}, #{role}, #{active},
+                #{concurrentThreshold,jdbcType=INTEGER}, #{autoAssignEnabled})
     </insert>
 
     <update id="update">
@@ -67,7 +74,9 @@
         SET email = #{email},
             full_name = #{fullName},
             role = #{role},
-            active = #{active}
+            active = #{active},
+            concurrent_threshold = #{concurrentThreshold,jdbcType=INTEGER},
+            auto_assign_enabled = #{autoAssignEnabled}
         WHERE id = #{id}
     </update>
 
@@ -83,6 +92,7 @@
         SELECT <include refid="cols"/>
         FROM users
         WHERE active = TRUE AND role IN ('IT_STAFF', 'ADMIN')
+          AND username &lt;&gt; 'system'
         ORDER BY full_name ASC
     </select>
 </mapper>

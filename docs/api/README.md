@@ -12,6 +12,7 @@ All endpoints return JSON wrapped in a standard envelope and require a Bearer to
 | [categories.md](./categories.md) | Ticket categories |
 | [tickets.md](./tickets.md) | Tickets, comments, attachments |
 | [dashboard.md](./dashboard.md) | IT dashboard aggregates |
+| [preferences.md](./preferences.md) | Staff preferences & auto-assignment |
 
 ## Quickstart
 
@@ -36,7 +37,11 @@ curl -sS http://localhost:8080/api/v1/tickets \
 | POST | `/auth/logout` | refresh cookie | [auth](./auth.md) |
 | GET | `/auth/me` | any | [auth](./auth.md) |
 | POST | `/me/password` | any | [users](./users.md) |
+| GET | `/me/preferences` | staff+ | [preferences](./preferences.md) |
+| PUT | `/me/preferences` | staff+ | [preferences](./preferences.md) |
 | GET | `/users/staff` | staff+ | [users](./users.md) |
+| GET | `/admin/staff/{userId}/preferences` | admin | [preferences](./preferences.md) |
+| PUT | `/admin/staff/{userId}/preferences` | admin | [preferences](./preferences.md) |
 | GET | `/admin/users` | admin | [users](./users.md) |
 | GET | `/admin/users/{id}` | admin | [users](./users.md) |
 | POST | `/admin/users` | admin | [users](./users.md) |

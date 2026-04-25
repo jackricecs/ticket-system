@@ -99,4 +99,19 @@
         ON CONFLICT (year) DO UPDATE SET last_value = ticket_code_sequence.last_value + 1
         RETURNING last_value
     </select>
+
+    <resultMap id="LoadMap" type="com.company.tickets.ticket.AssigneeLoad">
+        <constructor>
+            <idArg column="user_id" javaType="java.lang.Long"/>
+            <arg column="active_count" javaType="java.lang.Integer"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findActiveLoad" resultMap="LoadMap">
+        SELECT assignee_id AS user_id, COUNT(*)::int AS active_count
+        FROM tickets
+        WHERE assignee_id IS NOT NULL
+          AND status IN ('NEW', 'OPEN', 'IN_PROGRESS', 'ON_HOLD')
+        GROUP BY assignee_id
+    </select>
 </mapper>

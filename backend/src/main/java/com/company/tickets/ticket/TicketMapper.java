@@ -4,7 +4,6 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
-import java.util.Map;
 
 @Mapper
 public interface TicketMapper {
@@ -22,4 +21,11 @@ public interface TicketMapper {
     int update(Ticket ticket);
 
     long nextSequenceForYear(@Param("year") int year);
+
+    /**
+     * Count of tickets per assignee that are still "active" (NEW, OPEN, IN_PROGRESS, ON_HOLD).
+     * Rows returned only for staff who currently hold at least one active ticket.
+     * Used by the auto-assignment algorithm.
+     */
+    List<AssigneeLoad> findActiveLoad();
 }

@@ -11,10 +11,13 @@ public record UserDto(
         String fullName,
         String role,
         boolean active,
-        OffsetDateTime createdAt
+        OffsetDateTime createdAt,
+        Integer concurrentThreshold,
+        boolean autoAssignEnabled
 ) {
     public static UserDto from(User u) {
         return new UserDto(u.getId(), u.getUsername(), u.getEmail(),
-                u.getFullName(), u.getRole(), u.isActive(), u.getCreatedAt());
+                u.getFullName(), u.getRole(), u.isActive(), u.getCreatedAt(),
+                u.getConcurrentThreshold(), u.isAutoAssignEnabled());
     }
 }

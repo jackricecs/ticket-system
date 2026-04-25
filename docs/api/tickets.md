@@ -175,6 +175,13 @@ Server-set fields:
 - `dueAt` = `now + SLA(priority)`
 - A `CREATED` history event is written.
 
+**Auto-assignment** (see [`preferences.md`](./preferences.md)): if
+`app.auto-assign.enabled=true` (the default) and at least one eligible staff
+is under their concurrent cap, the ticket is immediately assigned and
+transitioned to `OPEN`. The response body already reflects the new
+`assigneeId`, `status`, and the two additional history events attributed to
+the seeded `system` user (`ASSIGNED` + `STATUS_CHANGED`).
+
 **Response 201:** the full ticket detail object.
 
 **Errors:**

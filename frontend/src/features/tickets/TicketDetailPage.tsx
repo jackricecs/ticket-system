@@ -82,6 +82,8 @@ export function TicketDetailPage() {
         role: "REQUESTER",
         active: true,
         createdAt: "",
+        concurrentThreshold: null,
+        autoAssignEnabled: false,
       });
     }
     return map;

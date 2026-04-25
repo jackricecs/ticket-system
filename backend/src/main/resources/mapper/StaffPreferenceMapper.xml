@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.company.tickets.preference.StaffPreferenceMapper">
+
+    <select id="findCategoryIdsByUser" resultType="long">
+        SELECT category_id
+        FROM staff_preferences
+        WHERE user_id = #{userId}
+        ORDER BY category_id ASC
+    </select>
+
+    <select id="findUserIdsByCategory" resultType="long">
+        SELECT user_id
+        FROM staff_preferences
+        WHERE category_id = #{categoryId}
+        ORDER BY user_id ASC
+    </select>
+
+    <insert id="insert">
+        INSERT INTO staff_preferences (user_id, category_id)
+        VALUES (#{userId}, #{categoryId})
+        ON CONFLICT (user_id, category_id) DO NOTHING
+    </insert>
+
+    <delete id="deleteByUser">
+        DELETE FROM staff_preferences WHERE user_id = #{userId}
+    </delete>
+</mapper>

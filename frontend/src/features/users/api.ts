@@ -38,6 +38,8 @@ export interface PatchUserInput {
   fullName?: string;
   role?: Role;
   active?: boolean;
+  concurrentThreshold?: number | null;
+  autoAssignEnabled?: boolean;
 }
 
 export function patchUser(id: number, body: PatchUserInput): Promise<User> {

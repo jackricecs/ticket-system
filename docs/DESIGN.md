@@ -100,7 +100,42 @@ Every user has exactly one role. IT staff are REQUESTERs for their own tickets (
 - Size cap: 25 MB/file, configurable. Virus scanning is out of scope for v1 (note in roadmap).
 - Path and metadata stored in `attachments` table; never serve user-supplied filenames directly in URLs (UUID-based routes).
 
-### 4.5 Dashboard
+### 4.5 Auto-assignment
+
+New tickets are automatically routed to an IT staff member based on per-staff
+preferences and a concurrent-ticket threshold. Manual assignment via
+`PATCH /api/v1/tickets/{id}` always overrides the auto pick.
+
+**Algorithm** (runs inside the same transaction as ticket creation):
+
+1. Candidates = active `IT_STAFF` / `ADMIN` users with `auto_assign_enabled = TRUE`,
+   excluding the requester and the seeded `system` actor.
+2. `underCap` = candidates whose current *active* ticket count
+   (`status IN (NEW, OPEN, IN_PROGRESS, ON_HOLD)`) is strictly below their
+   threshold. Threshold is per-user (`users.concurrent_threshold`); if NULL,
+   falls back to `app.auto-assign.default-threshold`.
+3. If `underCap` is empty → ticket stays `NEW`/unassigned.
+4. Prefer members of `underCap` whose `staff_preferences` row contains the
+   ticket's category. If none match, fall back to the whole `underCap` pool
+   (load wins over preference).
+5. Pick the least-loaded staff from that pool. Tie-break by smallest `user_id`.
+
+On a successful auto-assign the service writes two history events attributed
+to the seeded `system` user: `ASSIGNED` and `STATUS_CHANGED (NEW → OPEN)`.
+
+**Opt-out:** setting `users.auto_assign_enabled = FALSE`, or setting
+`concurrent_threshold = 0`, removes a staff from the candidate pool without
+affecting their ability to be manually assigned.
+
+**Self-service:** staff manage their own preferences at
+`PUT /api/v1/me/preferences`. Admins may override via
+`PUT /api/v1/admin/staff/{id}/preferences`.
+
+Kill switch: set `app.auto-assign.enabled=false` (env
+`APP_AUTO_ASSIGN_ENABLED=false`) to disable auto-assignment globally. Tickets
+will then always be created as `NEW`/unassigned.
+
+### 4.6 Dashboard
 
 Two views:
 
@@ -207,7 +242,8 @@ frontend/
 ### 6.1 ERD (text)
 
 ```
-users (id, username, email, password_hash, full_name, role, active, created_at)
+users (id, username, email, password_hash, full_name, role, active, created_at,
+       concurrent_threshold, auto_assign_enabled)
   │
   │ 1..N (requester_id, assignee_id)
   ▼
@@ -222,6 +258,8 @@ tickets (id, code, title, description, category_id,
                             file_path, original_name, size_bytes, mime, created_at)
 
 categories (id, name, description, active, sort_order)
+
+staff_preferences (user_id, category_id, created_at)          -- N:N staff ↔ category
 ```
 
 ### 6.2 Initial migration (V1\_\_init.sql, sketch)

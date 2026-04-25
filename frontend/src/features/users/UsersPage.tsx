@@ -23,6 +23,11 @@ import {
 import { useT } from "@/lib/i18n";
 import { formatDateTime } from "@/lib/dates";
 import { formatApiError } from "@/lib/utils";
+import { PreferencesPanel } from "@/features/preferences/PreferencesPanel";
+import {
+  getStaffPreferences,
+  updateStaffPreferences,
+} from "@/features/preferences/api";
 
 const ROLES: Role[] = ["REQUESTER", "IT_STAFF", "ADMIN"];
 
@@ -129,6 +134,8 @@ export function UsersPage() {
                 <th className="px-4 py-2 font-medium">{t("users.email")}</th>
                 <th className="px-4 py-2 font-medium">{t("users.role")}</th>
                 <th className="px-4 py-2 font-medium">{t("users.active")}</th>
+                <th className="px-4 py-2 font-medium">{t("users.threshold")}</th>
+                <th className="px-4 py-2 font-medium">{t("users.autoAssign")}</th>
                 <th className="px-4 py-2 font-medium">{t("users.createdAt")}</th>
                 <th className="px-4 py-2 font-medium">{t("common.actions")}</th>
               </tr>
@@ -136,7 +143,7 @@ export function UsersPage() {
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {usersQ.isLoading && (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center">
+                  <td colSpan={9} className="py-8 text-center">
                     <Spinner className="inline" />
                   </td>
                 </tr>
@@ -202,69 +209,142 @@ function UserRow({
   const t = useT();
   const [resetting, setResetting] = useState(false);
   const [newPw, setNewPw] = useState("");
+  const [thresholdDraft, setThresholdDraft] = useState<string>(
+    user.concurrentThreshold === null ? "" : String(user.concurrentThreshold),
+  );
+  const [showPrefs, setShowPrefs] = useState(false);
+
+  const isStaff = user.role === "IT_STAFF" || user.role === "ADMIN";
+
+  const commitThreshold = () => {
+    const trimmed = thresholdDraft.trim();
+    const next = trimmed === "" ? null : Number(trimmed);
+    if (next !== null && (!Number.isFinite(next) || next < 0 || next > 1000)) return;
+    if (next === user.concurrentThreshold) return;
+    onPatch({ concurrentThreshold: next });
+  };
 
   return (
-    <tr className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-      <td className="px-4 py-2 font-mono text-xs">{user.username}</td>
-      <td className="px-4 py-2">{user.fullName}</td>
-      <td className="px-4 py-2">{user.email}</td>
-      <td className="px-4 py-2">
-        <Select
-          value={user.role}
-          disabled={saving}
-          onChange={(e) => onPatch({ role: e.target.value as Role })}
-        >
-          {ROLES.map((r) => (
-            <option key={r} value={r}>
-              {t(`role.${r}`)}
-            </option>
-          ))}
-        </Select>
-      </td>
-      <td className="px-4 py-2">
-        <button
-          className="text-xs underline"
-          disabled={saving}
-          onClick={() => onPatch({ active: !user.active })}
-        >
-          <Badge tone={user.active ? "green" : "gray"}>
-            {user.active ? t("common.yes") : t("common.no")}
-          </Badge>
-        </button>
-      </td>
-      <td className="px-4 py-2 text-xs text-slate-500">{formatDateTime(user.createdAt)}</td>
-      <td className="px-4 py-2">
-        {resetting ? (
-          <div className="flex items-center gap-1">
+    <>
+      <tr className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+        <td className="px-4 py-2 font-mono text-xs">{user.username}</td>
+        <td className="px-4 py-2">{user.fullName}</td>
+        <td className="px-4 py-2">{user.email}</td>
+        <td className="px-4 py-2">
+          <Select
+            value={user.role}
+            disabled={saving}
+            onChange={(e) => onPatch({ role: e.target.value as Role })}
+          >
+            {ROLES.map((r) => (
+              <option key={r} value={r}>
+                {t(`role.${r}`)}
+              </option>
+            ))}
+          </Select>
+        </td>
+        <td className="px-4 py-2">
+          <button
+            className="text-xs underline"
+            disabled={saving}
+            onClick={() => onPatch({ active: !user.active })}
+          >
+            <Badge tone={user.active ? "green" : "gray"}>
+              {user.active ? t("common.yes") : t("common.no")}
+            </Badge>
+          </button>
+        </td>
+        <td className="px-4 py-2">
+          {isStaff ? (
             <Input
-              type="password"
-              value={newPw}
-              onChange={(e) => setNewPw(e.target.value)}
-              placeholder={t("users.password")}
-              className="h-7 w-40 text-xs"
+              type="number"
+              min={0}
+              max={1000}
+              placeholder={t("users.thresholdDefault")}
+              value={thresholdDraft}
+              disabled={saving}
+              onChange={(e) => setThresholdDraft(e.target.value)}
+              onBlur={commitThreshold}
+              className="h-7 w-20 text-xs"
             />
-            <Button
-              size="sm"
-              onClick={() => {
-                if (newPw.length < 8) return;
-                onResetPassword(newPw);
-                setNewPw("");
-                setResetting(false);
-              }}
+          ) : (
+            <span className="text-xs text-slate-400">—</span>
+          )}
+        </td>
+        <td className="px-4 py-2">
+          {isStaff ? (
+            <button
+              className="text-xs underline"
+              disabled={saving}
+              onClick={() => onPatch({ autoAssignEnabled: !user.autoAssignEnabled })}
             >
-              {t("common.save")}
-            </Button>
-            <Button size="sm" variant="ghost" onClick={() => setResetting(false)}>
-              {t("common.cancel")}
-            </Button>
+              <Badge tone={user.autoAssignEnabled ? "blue" : "gray"}>
+                {user.autoAssignEnabled ? t("common.yes") : t("common.no")}
+              </Badge>
+            </button>
+          ) : (
+            <span className="text-xs text-slate-400">—</span>
+          )}
+        </td>
+        <td className="px-4 py-2 text-xs text-slate-500">{formatDateTime(user.createdAt)}</td>
+        <td className="px-4 py-2">
+          <div className="flex flex-wrap items-center gap-1">
+            {resetting ? (
+              <>
+                <Input
+                  type="password"
+                  value={newPw}
+                  onChange={(e) => setNewPw(e.target.value)}
+                  placeholder={t("users.password")}
+                  className="h-7 w-40 text-xs"
+                />
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    if (newPw.length < 8) return;
+                    onResetPassword(newPw);
+                    setNewPw("");
+                    setResetting(false);
+                  }}
+                >
+                  {t("common.save")}
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setResetting(false)}>
+                  {t("common.cancel")}
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button size="sm" variant="secondary" onClick={() => setResetting(true)}>
+                  {t("users.resetPassword")}
+                </Button>
+                {isStaff && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setShowPrefs((v) => !v)}
+                  >
+                    {showPrefs ? t("common.close") : t("users.preferences")}
+                  </Button>
+                )}
+              </>
+            )}
           </div>
-        ) : (
-          <Button size="sm" variant="secondary" onClick={() => setResetting(true)}>
-            {t("users.resetPassword")}
-          </Button>
-        )}
-      </td>
-    </tr>
+        </td>
+      </tr>
+      {showPrefs && isStaff && (
+        <tr className="bg-slate-50 dark:bg-slate-900/40">
+          <td colSpan={9} className="px-4 py-3">
+            <PreferencesPanel
+              title={t("preferences.staffTitle", { name: user.fullName })}
+              queryKey={["staff-preferences", user.id]}
+              loadPreferences={() => getStaffPreferences(user.id)}
+              savePreferences={(ids) => updateStaffPreferences(user.id, ids)}
+            />
+          </td>
+        </tr>
+      )}
+    </>
   );
 }
 

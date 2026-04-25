@@ -19,6 +19,17 @@ export interface User {
   role: Role;
   active: boolean;
   createdAt: string;
+  concurrentThreshold: number | null;
+  autoAssignEnabled: boolean;
+}
+
+export interface StaffPreferences {
+  userId: number;
+  categoryIds: number[];
+  concurrentThreshold: number | null;
+  effectiveThreshold: number;
+  autoAssignEnabled: boolean;
+  currentLoad: number;
 }
 
 export interface Category {

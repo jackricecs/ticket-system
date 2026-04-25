@@ -33,6 +33,9 @@ app:
   upload:
     dir: ${APP_UPLOAD_DIR:./var/attachments}
     max-file-size-bytes: 26214400       # 25MB
+  auto-assign:
+    enabled: ${APP_AUTO_ASSIGN_ENABLED:true}
+    default-threshold: ${APP_AUTO_ASSIGN_DEFAULT_THRESHOLD:10}
   cors:
     allowed-origins:
       - http://localhost:5173

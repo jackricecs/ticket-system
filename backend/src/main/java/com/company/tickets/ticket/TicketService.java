@@ -1,10 +1,12 @@
 package com.company.tickets.ticket;
 
+import com.company.tickets.assign.AutoAssignService;
 import com.company.tickets.category.Category;
 import com.company.tickets.category.CategoryService;
 import com.company.tickets.common.ApiException;
 import com.company.tickets.common.ErrorCode;
 import com.company.tickets.common.PageResult;
+import com.company.tickets.config.AdminBootstrap;
 import com.company.tickets.security.UserPrincipal;
 import com.company.tickets.ticket.dto.*;
 import com.company.tickets.user.User;
@@ -16,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 @Service
 public class TicketService {
@@ -26,6 +29,7 @@ public class TicketService {
     private final TicketCodeGenerator codeGenerator;
     private final CategoryService categoryService;
     private final UserMapper userMapper;
+    private final AutoAssignService autoAssignService;
 
     public TicketService(TicketMapper ticketMapper,
                          TicketCommentMapper commentMapper,
@@ -33,7 +37,8 @@ public class TicketService {
                          AttachmentMapper attachmentMapper,
                          TicketCodeGenerator codeGenerator,
                          CategoryService categoryService,
-                         UserMapper userMapper) {
+                         UserMapper userMapper,
+                         AutoAssignService autoAssignService) {
         this.ticketMapper = ticketMapper;
         this.commentMapper = commentMapper;
         this.historyMapper = historyMapper;
@@ -41,6 +46,7 @@ public class TicketService {
         this.codeGenerator = codeGenerator;
         this.categoryService = categoryService;
         this.userMapper = userMapper;
+        this.autoAssignService = autoAssignService;
     }
 
     public PageResult<TicketSummary> search(TicketFilter filter, int page, int size, UserPrincipal viewer) {
@@ -86,7 +92,43 @@ public class TicketService {
 
         writeHistory(t.getId(), viewer.id(), "CREATED", null, null, null);
 
+        autoAssign(t);
+
         return getDetail(t.getCode(), viewer);
+    }
+
+    /**
+     * Runs the auto-assignment pipeline against a freshly-inserted ticket.
+     * On success: sets assignee, transitions NEW -> OPEN, writes ASSIGNED
+     * and STATUS_CHANGED history events attributed to the SYSTEM user.
+     */
+    private void autoAssign(Ticket t) {
+        if (!autoAssignService.enabled()) return;
+        Optional<Long> pick = autoAssignService.selectAssignee(t.getCategoryId(), t.getRequesterId());
+        if (pick.isEmpty()) return;
+
+        Long systemActorId = systemActorId();
+        if (systemActorId == null) return;
+
+        Long assigneeId = pick.get();
+        t.setAssigneeId(assigneeId);
+        String prevStatus = t.getStatus();
+        if (TicketStatus.NEW.name().equals(prevStatus)) {
+            t.setStatus(TicketStatus.OPEN.name());
+        }
+        ticketMapper.update(t);
+
+        writeHistory(t.getId(), systemActorId, "ASSIGNED", "assignee_id",
+                null, String.valueOf(assigneeId));
+        if (!prevStatus.equals(t.getStatus())) {
+            writeHistory(t.getId(), systemActorId, "STATUS_CHANGED", "status",
+                    prevStatus, t.getStatus());
+        }
+    }
+
+    private Long systemActorId() {
+        User sys = userMapper.findByUsername(AdminBootstrap.SYSTEM_USERNAME);
+        return sys == null ? null : sys.getId();
     }
 
     @Transactional

@@ -14,4 +14,6 @@ public class User {
     private String role;
     private boolean active;
     private OffsetDateTime createdAt;
+    private Integer concurrentThreshold;
+    private boolean autoAssignEnabled;
 }

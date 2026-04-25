@@ -12,11 +12,20 @@ Admin endpoints for user management plus two self-service helpers. All endpoints
   "fullName": "Alice Chen",
   "role": "IT_STAFF",
   "active": true,
-  "createdAt": "2026-04-10T09:12:03Z"
+  "createdAt": "2026-04-10T09:12:03Z",
+  "concurrentThreshold": null,
+  "autoAssignEnabled": true
 }
 ```
 
 `role` ∈ `REQUESTER`, `IT_STAFF`, `ADMIN`.
+
+`concurrentThreshold` — per-user cap for the auto-assignment engine, or `null`
+to inherit `app.auto-assign.default-threshold`. Only meaningful for staff.
+See [`preferences.md`](./preferences.md).
+
+`autoAssignEnabled` — per-user switch for the auto-assignment engine.
+When `false`, the staff is never auto-picked (manual assignment still works).
 
 ---
 
@@ -104,15 +113,23 @@ Partial update. Omit any field to leave it unchanged.
   "email": "bob.new@company.local",
   "fullName": "Robert Wu",
   "role": "IT_STAFF",
-  "active": false
+  "active": false,
+  "concurrentThreshold": 8,
+  "autoAssignEnabled": true
 }
 ```
+
+| Field | Rules |
+| --- | --- |
+| `concurrentThreshold` | optional int 0–1000, or `null` to reset to the global default |
+| `autoAssignEnabled` | optional boolean |
 
 **Response 200:** the updated user object.
 
 **Errors:**
 - `404 USER_NOT_FOUND`
 - `409 EMAIL_TAKEN`
+- `400 VALIDATION_FAILED` — threshold out of range
 
 ---
 

@@ -67,11 +67,18 @@ export function Timeline({
           );
         }
         const h = it.data;
+        const isSystemActor = !usersById.has(h.actorId);
+        const actorLabel = isSystemActor ? t("ticket.system") : who(h.actorId);
         return (
           <li key={`h-${h.id}`} className="text-xs text-slate-500">
-            <span className="font-medium text-slate-700 dark:text-slate-200">{who(h.actorId)}</span>
+            <span className="font-medium text-slate-700 dark:text-slate-200">{actorLabel}</span>
             {" · "}
-            {describeEvent(h, t)}
+            {describeEvent(h, t, usersById)}
+            {isSystemActor && h.eventType === "ASSIGNED" && (
+              <Badge tone="blue" className="ml-2">
+                {t("ticket.autoAssigned")}
+              </Badge>
+            )}
             {" · "}
             <span>{formatDateTime(h.createdAt)}</span>
           </li>
@@ -81,12 +88,23 @@ export function Timeline({
   );
 }
 
-function describeEvent(h: HistoryEventDto, t: (k: string) => string): string {
+function describeEvent(
+  h: HistoryEventDto,
+  t: (k: string) => string,
+  usersById: Map<number, User>,
+): string {
   const translateVal = (field: string | null, val: string | null): string => {
     if (val == null) return t("common.none");
     if (field === "status") return t(`status.${val}`);
     if (field === "priority") return t(`priority.${val}`);
     return val;
+  };
+
+  const userLabel = (raw: string | null): string => {
+    if (raw == null) return t("common.unassigned");
+    const id = Number(raw);
+    if (!Number.isFinite(id)) return raw;
+    return usersById.get(id)?.fullName ?? `#${raw}`;
   };
 
   switch (h.eventType) {
@@ -95,7 +113,7 @@ function describeEvent(h: HistoryEventDto, t: (k: string) => string): string {
     case "STATUS_CHANGED":
       return `${t("ticket.status")}: ${translateVal(h.field, h.oldValue)} → ${translateVal(h.field, h.newValue)}`;
     case "ASSIGNED":
-      return `${t("ticket.assignee")}: ${h.oldValue ?? t("common.unassigned")} → ${h.newValue ?? t("common.unassigned")}`;
+      return `${t("ticket.assignee")}: ${userLabel(h.oldValue)} → ${userLabel(h.newValue)}`;
     case "PRIORITY_CHANGED":
       return `${t("ticket.priority")}: ${translateVal("priority", h.oldValue)} → ${translateVal("priority", h.newValue)}`;
     case "CATEGORY_CHANGED":

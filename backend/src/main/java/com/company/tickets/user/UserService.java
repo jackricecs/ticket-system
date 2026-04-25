@@ -55,6 +55,7 @@ public class UserService {
         u.setFullName(req.fullName());
         u.setRole(req.role());
         u.setActive(true);
+        u.setAutoAssignEnabled(true);
         userMapper.insert(u);
         return UserDto.from(userMapper.findById(u.getId()));
     }
@@ -74,6 +75,8 @@ public class UserService {
         if (req.fullName() != null) existing.setFullName(req.fullName());
         if (req.role() != null) existing.setRole(req.role());
         if (req.active() != null) existing.setActive(req.active());
+        if (req.concurrentThreshold() != null) existing.setConcurrentThreshold(req.concurrentThreshold());
+        if (req.autoAssignEnabled() != null) existing.setAutoAssignEnabled(req.autoAssignEnabled());
         userMapper.update(existing);
         return UserDto.from(userMapper.findById(id));
     }

@@ -13,6 +13,8 @@ import {
 } from "@/components/ui";
 import { useT } from "@/lib/i18n";
 import { formatApiError } from "@/lib/utils";
+import { PreferencesPanel } from "@/features/preferences/PreferencesPanel";
+import { getMyPreferences, updateMyPreferences } from "@/features/preferences/api";
 
 export function ProfilePage() {
   const t = useT();
@@ -46,6 +48,8 @@ export function ProfilePage() {
 
   if (!user) return null;
 
+  const isStaff = user.role === "IT_STAFF" || user.role === "ADMIN";
+
   return (
     <div className="mx-auto max-w-lg space-y-4">
       <h1 className="text-lg font-semibold">{t("profile.title")}</h1>
@@ -58,6 +62,15 @@ export function ProfilePage() {
           <Row label={t("users.role")}>{t(`role.${user.role}`)}</Row>
         </CardBody>
       </Card>
+
+      {isStaff && (
+        <PreferencesPanel
+          title={t("preferences.myTitle")}
+          queryKey={["me-preferences"]}
+          loadPreferences={getMyPreferences}
+          savePreferences={updateMyPreferences}
+        />
+      )}
 
       <Card>
         <CardHeader>
